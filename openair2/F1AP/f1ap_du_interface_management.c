@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: LicenseRef-CSSL-1.0
  */
 
+#include <stdlib.h>
 #include "f1ap_common.h"
 #include "f1ap_encoder.h"
 #include "f1ap_itti_messaging.h"
@@ -16,6 +17,10 @@
 #include "F1AP_Reset.h"
 #include "F1AP_ProtocolIE-Field.h"
 #include "F1AP_InitiatingMessage.h"
+
+#ifdef E2_AGENT
+#include "openair2/E2AP/RAN_FUNCTION/setup_msg_store.h"
+#endif
 
 int DU_handle_RESET(instance_t instance, sctp_assoc_t assoc_id, uint32_t stream, F1AP_F1AP_PDU_t *pdu)
 {
@@ -132,6 +137,9 @@ int DU_send_F1_SETUP_REQUEST(sctp_assoc_t assoc_id, const f1ap_setup_req_t *setu
   }
   /* free PDU */
   ASN_STRUCT_FREE(asn_DEF_F1AP_F1AP_PDU, pdu);
+#ifdef E2_AGENT
+  e2ap_store_setup_req(E2AP_SETUP_MSG_F1AP, buffer, len);
+#endif
   /* Send to ITTI */
   f1ap_itti_send_sctp_data_req(assoc_id, buffer, len);
   return 0;
@@ -143,6 +151,13 @@ int DU_handle_F1_SETUP_RESPONSE(instance_t instance, sctp_assoc_t assoc_id, uint
   UNUSED(assoc_id);
   UNUSED(stream);
   LOG_D(F1AP, "DU_handle_F1_SETUP_RESPONSE\n");
+#ifdef E2_AGENT
+  uint8_t *buffer = NULL;
+  uint32_t len = 0;
+  if (f1ap_encode_pdu(pdu, &buffer, &len) > 0)
+    e2ap_store_setup_resp(E2AP_SETUP_MSG_F1AP, buffer, len);
+  free(buffer);
+#endif
   /* Decode */
   f1ap_setup_resp_t resp = {0};
   if (!decode_f1ap_setup_response(pdu, &resp)) {

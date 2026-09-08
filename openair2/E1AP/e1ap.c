@@ -4,6 +4,7 @@
 
 #include "e1ap.h"
 #include "e1ap_common.h"
+#include <stdlib.h>
 #include "gnb_config.h"
 #include "openair2/SDAP/nr_sdap/nr_sdap_entity.h"
 #include "openair3/UTILS/conversions.h"
@@ -17,6 +18,10 @@
 #include "openair2/LAYER2/nr_pdcp/cucp_cuup_handler.h"
 #include "lib/e1ap_bearer_context_management.h"
 #include "lib/e1ap_interface_management.h"
+
+#ifdef E2_AGENT
+#include "openair2/E2AP/RAN_FUNCTION/setup_msg_store.h"
+#endif
 
 #define E1AP_NUM_MSG_HANDLERS 14
 typedef int (*e1ap_message_processing_t)(sctp_assoc_t assoc_id, e1ap_upcp_inst_t *inst, const E1AP_E1AP_PDU_t *message_p);
@@ -152,6 +157,13 @@ int e1apCUCP_handle_SETUP_REQUEST(sctp_assoc_t assoc_id, e1ap_upcp_inst_t *inst,
 int e1apCUUP_handle_SETUP_RESPONSE(sctp_assoc_t assoc_id, e1ap_upcp_inst_t *inst, const E1AP_E1AP_PDU_t *pdu)
 {
   UNUSED(assoc_id);
+#ifdef E2_AGENT
+  void *buffer = NULL;
+  ssize_t encoded = aper_encode_to_new_buffer(&asn_DEF_E1AP_E1AP_PDU, 0, pdu, &buffer);
+  if (encoded > 0)
+    e2ap_store_setup_resp(E2AP_SETUP_MSG_E1AP, buffer, encoded);
+  free(buffer);
+#endif
   // Decode E1 CU-UP Setup Response
   e1ap_setup_resp_t out = {0};
   if (!decode_e1ap_cuup_setup_response(pdu, &out)) {
@@ -531,6 +543,13 @@ static void e1apCUUP_send_SETUP_REQUEST(sctp_assoc_t assoc_id, e1ap_setup_req_t 
   setup->transac_id = E1AP_get_next_transaction_identifier();
   LOG_D(E1AP, "Transaction ID of setup request %ld\n", setup->transac_id);
   E1AP_E1AP_PDU_t *pdu = encode_e1ap_cuup_setup_request(setup);
+#ifdef E2_AGENT
+  void *buffer = NULL;
+  ssize_t encoded = aper_encode_to_new_buffer(&asn_DEF_E1AP_E1AP_PDU, 0, pdu, &buffer);
+  if (encoded > 0)
+    e2ap_store_setup_req(E2AP_SETUP_MSG_E1AP, buffer, encoded);
+  free(buffer);
+#endif
   e1ap_encode_send(UPtype, assoc_id, pdu, 0, __func__);
 }
 
