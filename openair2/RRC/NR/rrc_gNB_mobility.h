@@ -34,6 +34,10 @@ typedef struct nr_ho_source_cu {
   /// old (source) CellGroupConfig (to send the cellGroupConfig in case of
   /// reestablishment)
   byte_array_t old_cgc;
+  /// NR Cell Identity of the target cell (to mark the neighbour relation as
+  /// HO-validated once the AMF confirms handover success by releasing this
+  /// UE's context on the source, cf. N2 handover)
+  uint64_t target_nci;
   /// function pointer to announce the handover cancellation, e.g.,
   /// reestablishment
   ho_cancel_t ho_cancel;

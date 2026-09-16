@@ -288,6 +288,18 @@ const nr_neighbour_cell_t *get_neighbour_cell_by_pci(const neighbour_cell_config
   return NULL;
 }
 
+void nr_rrc_mark_ho_validated(const gNB_RRC_INST *rrc, const uint64_t from_cell_id, const uint64_t to_cell_id)
+{
+  const neighbour_cell_configuration_t *cfg = get_neighbour_cell_config(rrc, from_cell_id);
+  if (!cfg)
+    return;
+  const nr_neighbour_cell_t *nc = get_neighbour_cell_by_cell_id(cfg, to_cell_id);
+  if (!nc)
+    return;
+  LOG_I(NR_RRC, "marking neighbour relation cell %lu -> cell %lu as HO-validated\n", from_cell_id, to_cell_id);
+  ((nr_neighbour_cell_t *)nc)->ho_validated = true;
+}
+
 typedef struct deliver_dl_rrc_message_data_s {
   const gNB_RRC_INST *rrc;
   f1ap_dl_rrc_message_t *dl_rrc;

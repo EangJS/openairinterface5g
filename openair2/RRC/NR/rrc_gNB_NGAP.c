@@ -1708,6 +1708,14 @@ int rrc_gNB_process_NGAP_UE_CONTEXT_RELEASE_COMMAND(MessageDef *msg_p, instance_
   }
 
   gNB_RRC_UE_t *UE = &ue_context_p->ue_context;
+
+  /* N2 (inter-CU) handover, source side: the AMF releasing this UE's context
+   * here (instead of a Handover Cancel) confirms the handover succeeded on
+   * the target CU. Mark the neighbour relation as validated before it gets
+   * cleared by the pending UE context teardown. */
+  if (UE->ho_context && UE->ho_context->source && !UE->ho_context->target)
+    nr_rrc_mark_ho_validated(rrc, UE->ho_context->source->cell->info.cell_id, UE->ho_context->source->target_nci);
+
   UE->an_release = true;
 #ifdef E2_AGENT
   signal_rrc_state_changed_to(UE, RRC_IDLE_RRC_STATE_E2SM_RC);

@@ -416,6 +416,10 @@ typedef struct {
   nr_neighbour_cell_sib3_t sib3;
   // SIB4 (inter-frequency neighbor cell-specific parameters)
   nr_neighbour_cell_sib4_t sib4;
+  // true once a UE has successfully completed a handover to this neighbour cell
+  // (F1 intra-CU, or N2 inter-CU as confirmed by the AMF releasing the source UE context).
+  // Sticky: reflects handover history, not current UE population.
+  bool ho_validated;
 } nr_neighbour_cell_t;
 
 typedef struct neighbour_cell_configuration_s {
