@@ -55,7 +55,9 @@ Since the UE does not support any measurement reporting, it cannot trigger a
 handover on its own; it has to be triggered manually through telnet. Thus,
 build both gNB and UE as well as activate the build of telnet to that purpose:
 
-    ./build_oai --ninja --nrUE --gNB --build-lib telnetsrv
+```bash
+./build_oai --ninja --nrUE --gNB --build-lib telnetsrv
+```
 
 ### Run the setup
 
@@ -73,20 +75,23 @@ connection of the UE (independently, i.e., running one DU a time). Once this is
 done, follow below steps to trigger a handover:
 
 Start the CU including telnet support:
-
-    sudo ./nr-softmodem -O ../../../targets/PROJECTS/GENERIC-NR-5GC/CONF/gnb-cu.sa.f1.conf --telnetsrv --telnetsrv.shrmod ci
+```bash
+sudo ./nr-softmodem -O ../../../targets/PROJECTS/GENERIC-NR-5GC/CONF/gnb-cu.sa.f1.conf --telnetsrv --telnetsrv.shrmod ci --telnetsrv.listenaddr 127.0.0.2
+```
 
 Start DU0:
-
-    sudo ./nr-softmodem --rfsim -O ../../../targets/PROJECTS/GENERIC-NR-5GC/CONF/gnb-du.sa.band78.106prb.rfsim.pci0.conf --rfsimulator.[0].serveraddr 127.0.0.1
+```bash
+sudo ./nr-softmodem --rfsim -O ../../../targets/PROJECTS/GENERIC-NR-5GC/CONF/gnb-du.sa.band78.106prb.rfsim.pci0.conf --rfsimulator.[0].serveraddr 127.0.0.1
+```
 
 This will show an error `[HW]   connect() to 127.0.0.1:4043 failed,
 errno(111)`. _This is expected_, because the RFsim server is at the UE (to be
 able to serve two RFsim clients, one DU each; see below for more info). Proceed
 by starting the UE, and let it connect completely (this should make the error
 go away):
-
-    sudo ./nr-uesoftmodem -C 3450720000 -r 106 --numerology 1 --ssb 516 -O <config>  --rfsim --rfsimulator.[0].serveraddr server
+```bash
+sudo ./nr-uesoftmodem -r 106 --numerology 1 --band 78 -C 3450720000 --rfsim --uicc0.imsi 001010000000001 -O ../../../ci-scripts/conf_files/nrue.uicc.conf --rfsimulator.[0].serveraddr server
+```
 
 Note how the RFsimulator roles have been switched, and RFsim server is at the
 UE side; _this is important_. Replace `<config>` with the UE configuration
@@ -94,12 +99,14 @@ matching your core. If you followed the CN and oaiUE tutorials, you can remove
 `-O <config>` and replace it with `--uicc0.imsi 001010000000001`.
 
 Once the UE is connected, start DU1:
-
-    sudo ./nr-softmodem --rfsim -O ../../../targets/PROJECTS/GENERIC-NR-5GC/CONF/gnb-du.sa.band78.106prb.rfsim.pci1.conf --rfsimulator.[0].serveraddr 127.0.0.1
+```bash
+sudo ./nr-softmodem --rfsim -O ../../../targets/PROJECTS/GENERIC-NR-5GC/CONF/gnb-du.sa.band78.106prb.rfsim.pci1.conf --rfsimulator.[0].serveraddr 127.0.0.1
+```
 
 Once DU1 is online, you can trigger a handover by issuing this command
-
-    echo ci trigger_f1_ho | nc 127.0.0.1 9090 && echo
+```bash
+echo ci trigger_f1_ho | nc 127.0.0.2 9090 && echo
+```
 
 Alternatively, you can trigger a handover using a xApp. First, recompile RAN
 with `E2_AGENT` enabled, and [build FlexRIC](../openair2/E2AP/README.md#22-flexric). Rerun the RAN nodes, start nearRT-RIC and xApp:
@@ -475,7 +482,7 @@ Run the 5G Core Network if not already running.
 2. Start the source gNB (gNB-PCI0) e.g.
 
 ```sh
-sudo ./nr-softmodem -O ../../../targets/PROJECTS/GENERIC-NR-5GC/CONF/gnb.sa.band78.fr1.106PRB.pci0.rfsim.conf --telnetsrv --telnetsrv.shrmod ci --gNBs.[0].min_rxtxtime 6 --rfsim --rfsimulator.[0].serveraddr 127.0.0.1
+sudo ./nr-softmodem -O ../../../targets/PROJECTS/GENERIC-NR-5GC/CONF/gnb.sa.band78.fr1.106PRB.pci0.rfsim.conf --telnetsrv --telnetsrv.shrmod ci --telnetsrv.listenaddr 127.0.0.2 --gNBs.[0].min_rxtxtime 6 --rfsim --rfsimulator.[0].serveraddr 127.0.0.1
 ```
 
 3. Start the UE e.g.
@@ -489,7 +496,7 @@ Ensure the UE successfully registers with the network.
 4. Start the target gNB (gNB-PCI1) e.g.
 
 ```sh
-sudo ./nr-softmodem -O ../../../targets/PROJECTS/GENERIC-NR-5GC/CONF/gnb.sa.band78.fr1.106PRB.pci1.rfsim.conf --rfsim --telnetsrv --telnetsrv.shrmod ci --gNBs.[0].min_rxtxtime 6 --rfsimulator.[0].serveraddr 127.0.0.1
+sudo ./nr-softmodem -O ../../../targets/PROJECTS/GENERIC-NR-5GC/CONF/gnb.sa.band78.fr1.106PRB.pci1.rfsim.conf --rfsim --telnetsrv --telnetsrv.shrmod ci --telnetsrv.listenaddr 127.0.0.3 --gNBs.[0].min_rxtxtime 6 --rfsimulator.[0].serveraddr 127.0.0.1
 ```
 
 **Note for same-machine setup:** When running both gNBs on the same machine,
@@ -505,7 +512,7 @@ add the following network interface options to the target gNB command, e.g.:
 From gNB-PCI0, trigger handover on target gNB with PCI 1 for UE ID 1:
 
 ```sh
-echo ci trigger_n2_ho 1,1 | nc 127.0.0.1 9090 && echo
+echo ci trigger_n2_ho 1,1 | nc 127.0.0.2 9090 && echo
 ```
 where the input parameters correspond to the PCI of the neighbor cell and the
 RRC ID of the UE.
