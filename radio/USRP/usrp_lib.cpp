@@ -57,6 +57,15 @@
 
 #include "openair1/PHY/sse_intrin.h"
 
+// Experimental: shifts the actual RF frequency programmed into the USRP away
+// from the frequency OAI's NR stack believes it is using. OAI's config,
+// RRC/SIB broadcast, GSCN/ARFCN checks etc. all keep operating on the
+// configured (in-band) frequency; only the literal value handed to UHD is
+// offset here. Set so that (configured n41 frequency) + RF_FREQ_OFFSET_HZ
+// == 3300 MHz. Default assumes a configured frequency of 2600 MHz
+// (offset = 700 MHz); adjust to match your actual .conf tx/rx frequency.
+static constexpr double RF_FREQ_OFFSET_HZ = 700000000.0;
+
 /** @addtogroup _USRP_PHY_RF_INTERFACE_
  * @{
  */
@@ -825,9 +834,9 @@ static bool is_equal(double a, double b) {
 void *freq_thread(void *arg) {
   openair0_device_t *device=(openair0_device_t *)arg;
   usrp_state_t *s = (usrp_state_t *)device->priv;
-  uhd::tune_request_t tx_tune_req(device->openair0_cfg[0].tx_freq[0],
+  uhd::tune_request_t tx_tune_req(device->openair0_cfg[0].tx_freq[0] + RF_FREQ_OFFSET_HZ,
                                   device->openair0_cfg[0].tune_offset);
-  uhd::tune_request_t rx_tune_req(device->openair0_cfg[0].rx_freq[0],
+  uhd::tune_request_t rx_tune_req(device->openair0_cfg[0].rx_freq[0] + RF_FREQ_OFFSET_HZ,
                                   device->openair0_cfg[0].tune_offset);
   s->usrp->set_tx_freq(tx_tune_req);
   s->usrp->set_rx_freq(rx_tune_req);
@@ -844,8 +853,8 @@ int trx_usrp_set_freq(openair0_device_t *device, openair0_config_t *openair0_cfg
   usrp_state_t *s = (usrp_state_t *)device->priv;
   printf("Setting USRP TX Freq %f, RX Freq %f, tune_offset: %f\n", openair0_cfg[0].tx_freq[0], openair0_cfg[0].rx_freq[0], openair0_cfg[0].tune_offset);
 
-  uhd::tune_request_t tx_tune_req(openair0_cfg[0].tx_freq[0], openair0_cfg[0].tune_offset);
-  uhd::tune_request_t rx_tune_req(openair0_cfg[0].rx_freq[0], openair0_cfg[0].tune_offset);
+  uhd::tune_request_t tx_tune_req(openair0_cfg[0].tx_freq[0] + RF_FREQ_OFFSET_HZ, openair0_cfg[0].tune_offset);
+  uhd::tune_request_t rx_tune_req(openair0_cfg[0].rx_freq[0] + RF_FREQ_OFFSET_HZ, openair0_cfg[0].tune_offset);
   s->usrp->set_tx_freq(tx_tune_req);
   s->usrp->set_rx_freq(rx_tune_req);
 
@@ -860,7 +869,7 @@ int trx_usrp_set_freq(openair0_device_t *device, openair0_config_t *openair0_cfg
 int openair0_set_rx_frequencies(openair0_device_t *device, openair0_config_t *openair0_cfg)
 {
   usrp_state_t *s = (usrp_state_t *)device->priv;
-  uhd::tune_request_t rx_tune_req(openair0_cfg[0].rx_freq[0], openair0_cfg[0].tune_offset);
+  uhd::tune_request_t rx_tune_req(openair0_cfg[0].rx_freq[0] + RF_FREQ_OFFSET_HZ, openair0_cfg[0].tune_offset);
   printf("In openair0_set_rx_frequencies, freq: %f, tune offset: %f\n",
          openair0_cfg[0].rx_freq[0],  openair0_cfg[0].tune_offset);
   //rx_tune_req.rf_freq_policy = uhd::tune_request_t::POLICY_MANUAL;
@@ -1370,7 +1379,7 @@ extern "C" {
     openair0_config_t *cfg = &openair0_cfg[0];
     if (i < cfg->rx_num_channels) {
       s->usrp->set_rx_rate(cfg->sample_rate, i + choffset);
-      uhd::tune_request_t rx_tune_req(cfg->rx_freq[i], cfg->tune_offset);
+      uhd::tune_request_t rx_tune_req(cfg->rx_freq[i] + RF_FREQ_OFFSET_HZ, cfg->tune_offset);
       s->usrp->set_rx_freq(rx_tune_req, i+choffset);
       set_rx_gain_offset(cfg, i, bw_gain_adjust);
       ::uhd::gain_range_t gain_range = s->usrp->get_rx_gain_range(i+choffset);
@@ -1399,7 +1408,7 @@ extern "C" {
 
     if (i<openair0_cfg[0].tx_num_channels) {
       s->usrp->set_tx_rate(openair0_cfg[0].sample_rate,i+choffset);
-      uhd::tune_request_t tx_tune_req(openair0_cfg[0].tx_freq[i],
+      uhd::tune_request_t tx_tune_req(openair0_cfg[0].tx_freq[i] + RF_FREQ_OFFSET_HZ,
                                       openair0_cfg[0].tune_offset);
       s->usrp->set_tx_freq(tx_tune_req, i+choffset);
       s->usrp->set_tx_gain(gain_range_tx.stop()-openair0_cfg[0].tx_gain[i],i+choffset);
