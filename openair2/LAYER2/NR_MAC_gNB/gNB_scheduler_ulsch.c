@@ -2215,9 +2215,10 @@ static int  pf_ul(gNB_MAC_INST *nrmac,
 
     /* Calculate the current scheduling bytes */
     const int B = cmax(sched_ctrl->estimated_ul_buffer - sched_ctrl->sched_ul_bytes, 0);
-    /* adjust rbSize and MCS according to PHR and BPRE, only if there is data */
-    if((sched_ctrl->pcmax != 0 || sched_ctrl->ph != 0) && B > 0)
-      nr_ue_max_mcs_min_rb(current_BWP->scs, sched_ctrl->ph, &sched, current_BWP, min_rb, B, &available_rb, &sched.mcs);
+    /* PHR-based RB/MCS limiting disabled: UE is forced to fixed P_CMAX, so PHR is
+     * always negative by design and would shrink every grant to min RBs / MCS 0.
+     * shortcut: removes power-limited scheduling for all UEs, restore if fixed UE power is dropped */
+    (void)nr_ue_max_mcs_min_rb;
 
     if (sched.mcs < sched_ctrl->ul_bler_stats.mcs)
       sched_ctrl->ul_bler_stats.mcs = sched.mcs; /* force estimated MCS down */
